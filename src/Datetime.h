@@ -27,6 +27,7 @@
 #ifndef INCLUDED_DATETIME
 #define INCLUDED_DATETIME
 
+#include <cstdint>
 #include <string>
 #include <ctime>
 #include <Pig.h>
@@ -101,10 +102,10 @@ public:
   bool sameMonth   (const Datetime&) const;
   bool sameQuarter (const Datetime&) const;
   bool sameYear    (const Datetime&) const;
-  Datetime operator+  (const int);
-  Datetime operator-  (const int);
-  Datetime& operator+= (const int);
-  Datetime& operator-= (const int);
+  Datetime operator+  (const int64_t);
+  Datetime operator-  (const int64_t);
+  Datetime& operator+= (const int64_t);
+  Datetime& operator-= (const int64_t);
   time_t operator- (const Datetime&);
   void operator--  ();    // Prefix
   void operator--  (int); // Postfix
