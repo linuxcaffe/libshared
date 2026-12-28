@@ -464,8 +464,30 @@ std::string json::decode (const std::string& input)
 
         // Compose a UTF8 unicode character.
         case 'u':
-          output += utf8_character (utf8_codepoint (input.substr (++pos)));
-          pos += 3;
+          {
+            auto codepoint = utf8_codepoint (input.substr (++pos, 4));
+            pos += 3;
+
+            // Beyond U+FFFF, JSON writes one character as two escapes, a high
+            // surrogate and a low one: \ud83c\udf89 is U+1F389. Half a pair is no
+            // character at all, and becomes U+FFFD, the replacement character.
+            if (codepoint >= 0xD800 && codepoint <= 0xDFFF)
+            {
+              unsigned int low = 0;
+              if (codepoint <= 0xDBFF && input.compare (pos + 1, 2, "\\u") == 0)
+                low = utf8_codepoint (input.substr (pos + 3, 4));
+
+              if (low >= 0xDC00 && low <= 0xDFFF)
+              {
+                codepoint = 0x10000 + ((codepoint - 0xD800) << 10) + (low - 0xDC00);
+                pos += 6;
+              }
+              else
+                codepoint = 0xFFFD;
+            }
+
+            output += utf8_character (codepoint);
+          }
           break;
 
         // End-of-string will always have a NUL in C++11.

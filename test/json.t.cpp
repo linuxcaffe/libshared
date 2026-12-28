@@ -138,7 +138,7 @@ void saxTest (UnitTest& t, const std::string& input, const std::string& expected
 ////////////////////////////////////////////////////////////////////////////////
 int main (int, char**)
 {
-  UnitTest t (NUM_POSITIVE_TESTS + NUM_NEGATIVE_TESTS + 31 + 4);
+  UnitTest t (NUM_POSITIVE_TESTS + NUM_NEGATIVE_TESTS + 31 + 16);
 
   // Ensure environment has no influence.
   unsetenv ("TASKDATA");
@@ -211,6 +211,25 @@ int main (int, char**)
 
     t.is (json::encode ("1€2"), "1€2",       "json::encode € -> €");
     t.is (json::decode ("1\\u20ac2"), "1€2", "json::decode <backslash>u20ac -> €");
+
+    // Beyond U+FFFF: two escapes, one character.
+    t.is (json::decode ("1\\ud83c\\udf892"),               "1🎉2",         "json::decode surrogate pair -> 🎉");
+    t.is (json::decode ("\\uD83C\\uDF89\\ud83d\\ude00"),   "🎉😀",         "json::decode two pairs, upper and lower case -> 🎉😀");
+    t.is (json::decode ("\\ud800\\udc00\\udbff\\udfff"),   "\xF0\x90\x80\x80\xF4\x8F\xBF\xBF",
+                                                                              "json::decode first and last pair -> U+10000, U+10FFFF");
+    t.is (json::decode ("\\ud7ff\\ue000"),                 "\xED\x9F\xBF\xEE\x80\x80",
+                                                                              "json::decode either side of the surrogates -> unchanged");
+    t.is (json::decode (json::encode ("1🎉2")),            "1🎉2",         "json::encode, decode 🎉 -> 🎉");
+
+    // Half a pair is no character: U+FFFD, and what follows it is kept.
+    t.is (json::decode ("1\\ud83c2"),                      "1\xEF\xBF\xBD" "2", "json::decode high surrogate alone -> U+FFFD");
+    t.is (json::decode ("1\\udf892"),                      "1\xEF\xBF\xBD" "2", "json::decode low surrogate alone -> U+FFFD");
+    t.is (json::decode ("\\ud83c"),                        "\xEF\xBF\xBD",  "json::decode high surrogate at the end -> U+FFFD");
+    t.is (json::decode ("\\ud83c\\u20ac"),                 "\xEF\xBF\xBD€", "json::decode high surrogate, then € -> U+FFFD, €");
+    t.is (json::decode ("\\ud83c\\ud83c\\udf89"),          "\xEF\xBF\xBD🎉", "json::decode high surrogate, then a pair -> U+FFFD, 🎉");
+    t.is (json::decode ("\\ud83c\\udf8"),                 json::decode ("\\ud83c") + json::decode ("\\udf8"),
+                                                                              "json::decode high surrogate, then a cut-off escape -> no pair");
+    t.is (json::decode ("\\ud83c\\n"),                     "\xEF\xBF\xBD\n", "json::decode high surrogate, then <newline> -> U+FFFD, <newline>");
 
     std::string encoded = json::encode ("one\\");
     t.is (encoded, "one\\\\",                "json::encode one<backslash> -> one<backslash><backslash>");
