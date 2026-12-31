@@ -34,7 +34,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 int main (int, char**)
 {
-  UnitTest t (40 + 256 + 256 + 6*6*6 + 6*6*6 + 1 + 24 + 24 + 5);
+  UnitTest t (49 + 256 + 256 + 6*6*6 + 6*6*6 + 1 + 24 + 24 + 5);
 
   // Names matched to values.
   t.is ((int) Color (""),        (int) Color (Color::nocolor), "''        == Color::nocolor");
@@ -82,6 +82,30 @@ int main (int, char**)
   c = Color ("color1 on color0");
   c.blend (Color ("blue"));
   t.is ((std::string) c, "color4 on color0", "color1 on color0 + blue -> color4 on color0");
+
+  // Bold survives 256 colors, whichever side of the blend it is on.
+  c = Color ("on color4");
+  c.blend (Color ("bold"));
+  t.is ((std::string) c, "bold on color4", "on color4 + bold -> bold on color4");
+
+  c = Color ("bold");
+  c.blend (Color ("color1 on color4"));
+  t.is ((std::string) c, "bold color1 on color4", "bold + color1 on color4 -> bold color1 on color4");
+
+  c = Color ("color2 on color4");
+  c.blend (Color ("bold color1"));
+  t.is ((std::string) c, "bold color1 on color4", "color2 on color4 + bold color1 -> bold color1 on color4");
+
+  // A bold basic color is a bright one in 256 colors, and no more than that.
+  c = Color ("on color4");
+  c.blend (Color ("bold red"));
+  t.is ((std::string) c, "color9 on color4", "on color4 + bold red -> color9 on color4");
+
+  t.is (Color::colorize ("foo", "bold color1"),        std::string ("\033[1m\033[38;5;1mfoo\033[0m"), "bold color1        -> ^[[1m^[[38;5;1m");
+  t.is (Color::colorize ("foo", "bold on color4"),     std::string ("\033[1m\033[48;5;4mfoo\033[0m"), "bold on color4     -> ^[[1m^[[48;5;4m");
+  t.is (Color::colorize ("foo", "bold underline rgb555"), std::string ("\033[1m\033[4m\033[38;5;231mfoo\033[0m"), "bold underline rgb555 -> ^[[1m^[[4m^[[38;5;231m");
+  t.is (Color ("bold color1").code (), std::string ("\033[1m\033[38;5;1m"), "bold color1, code () -> ^[[1m^[[38;5;1m");
+  t.is (Color::colorize ("foo", "bold red on color0"), std::string ("\033[38;5;9m\033[48;5;0mfoo\033[0m"), "bold red on color0 -> ^[[38;5;9m^[[48;5;0m");
 
   // Now the dumb show of every color and its code.
   t.is (Color::colorize ("foo", "red"),                std::string ("\033[31mfoo\033[0m"),       "red                -> ^[[31m");

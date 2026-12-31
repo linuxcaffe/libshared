@@ -357,6 +357,8 @@ void Color::blend (const Color& other)
     if (!(_value   & _COLOR_256)) upgrade ();
     if (!(c._value & _COLOR_256)) c.upgrade ();
 
+    _value |= (c._value & _COLOR_BOLD);        // Inherit bold, unless upgrading made it a bright color.
+
     // 256 <-- 256.
     if (c._value & _COLOR_HASFG)
     {
@@ -434,6 +436,9 @@ void Color::_colorize (std::string &result, const std::string& input) const
   // 256 color
   if (_value & _COLOR_256)
   {
+    if (_value & _COLOR_BOLD)
+      result += "\033[1m";
+
     if (_value & _COLOR_UNDERLINE)
       result += "\033[4m";
 
@@ -543,6 +548,9 @@ std::string Color::code () const
   // 256 color
   if (_value & _COLOR_256)
   {
+    if (_value & _COLOR_BOLD)
+      result += "\033[1m";
+
     if (_value & _COLOR_UNDERLINE)
       result += "\033[4m";
 
